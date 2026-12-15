@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using KooliProjekt.Application.Authentication;
 
 namespace KooliProjekt.Application.Data
@@ -45,14 +46,17 @@ namespace KooliProjekt.Application.Data
 
         private static void SeedTodoLists(ApplicationDbContext context)
         {
-            var firstUserId = context.Users.First().Id;
+            var userIds = context.Users.OrderBy(u => u.Id).Select(u => u.Id).Take(2).ToList();
 
             for (var i = 1; i <= 35; i++)
             {
                 var list = new TodoLists
                 {
                     Title = $"List {i}",
-                    UserId = firstUserId
+                    // Lists alternate between the two users
+                    UserId = userIds[i % userIds.Count],
+                    // Created on different days so CreatedFrom / CreatedTo can be tested
+                    Created = DateTime.Now.AddDays(-i)
                 };
                 context.TodoLists.Add(list);
             }
@@ -62,12 +66,17 @@ namespace KooliProjekt.Application.Data
 
         private static void SeedTodoItems(ApplicationDbContext context)
         {
+            var listIds = context.TodoLists.OrderBy(l => l.Id).Select(l => l.Id).Take(10).ToList();
+
             for (var i = 1; i <= 35; i++)
             {
                 var item = new TodoItem
                 {
                     Title = $"Item {i}",
-                    TodoListId = 1
+                    // Items go to the first 10 lists only, so the rest of the lists stay empty
+                    TodoListId = listIds[(i - 1) % listIds.Count],
+                    // Every third item is not completed, so some lists are completed and some are not
+                    IsCompleted = i % 3 != 0
                 };
                 context.TodoItems.Add(item);
             }

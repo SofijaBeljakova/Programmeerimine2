@@ -11,5 +11,15 @@ namespace KooliProjekt.Application.Data
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
         }
+
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            // Existing rows get the current date when the migration is applied
+            modelBuilder.Entity<TodoLists>()
+                .Property(x => x.Created)
+                .HasDefaultValueSql("GETDATE()");
+        }
     }
 }

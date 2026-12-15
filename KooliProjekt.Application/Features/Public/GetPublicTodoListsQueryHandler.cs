@@ -31,8 +31,24 @@ namespace KooliProjekt.Application.Features.Public
                 return result.AddError("User is not authenticated.");
             }
 
+            result.Value = new List<KooliProjekt.Application.Data.TodoLists>();
+
+            // Conditions that guarantee 0 results: return an empty list without touching the database
+            if (TodoListFilterExtensions.CanNeverMatch(request.CreatedFrom, request.CreatedTo, request.IsCompleted, request.IsEmpty))
+            {
+                return result;
+            }
+
             result.Value = await _dbContext.TodoLists
                 .Where(x => x.UserId == userId.Value)
+                .ApplyFilters(
+                    _dbContext,
+                    request.Title,
+                    request.CreatedFrom,
+                    request.CreatedTo,
+                    request.IsCompleted,
+                    request.IsEmpty)
+                .AsNoTracking()
                 .ToListAsync(cancellationToken);
 
             return result;

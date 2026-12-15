@@ -36,7 +36,8 @@ namespace KooliProjekt.Application.Features.Public
                 list = new KooliProjekt.Application.Data.TodoLists
                 {
                     Title = request.Title,
-                    UserId = userId.Value
+                    UserId = userId.Value,
+                    Created = System.DateTime.Now
                 };
 
                 await _dbContext.TodoLists.AddAsync(list, cancellationToken);

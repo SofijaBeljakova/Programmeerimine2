@@ -15,9 +15,8 @@ namespace KooliProjekt.WebAPI.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Get()
+        public async Task<IActionResult> Get([FromQuery] GetPublicTodoListsQuery query)
         {
-            var query = new GetPublicTodoListsQuery();
             var response = await _mediator.Send(query);
             return Result(response);
         }

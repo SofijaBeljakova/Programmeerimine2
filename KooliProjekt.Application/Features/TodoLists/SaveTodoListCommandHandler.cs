@@ -34,7 +34,8 @@ namespace KooliProjekt.Application.Features.TodoLists
             {
                 list = new KooliProjekt.Application.Data.TodoLists
                 {
-                    UserId = userId.Value
+                    UserId = userId.Value,
+                    Created = System.DateTime.Now
                 };
 
                 await _dbContext.TodoLists.AddAsync(list, cancellationToken);

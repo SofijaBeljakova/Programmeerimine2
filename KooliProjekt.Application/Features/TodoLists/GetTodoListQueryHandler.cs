@@ -4,6 +4,7 @@ using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Results;
 using MediatR;
+using Microsoft.EntityFrameworkCore;
 
 namespace KooliProjekt.Application.Features.TodoLists
 {
@@ -31,7 +32,11 @@ namespace KooliProjekt.Application.Features.TodoLists
             result.Value = new TodoListDto
             {
                 Id = list.Id,
-                Title = list.Title
+                Title = list.Title,
+                UserId = list.UserId,
+                Created = list.Created,
+                IsCompleted = !await _dbContext.TodoItems
+                    .AnyAsync(item => item.TodoListId == list.Id && !item.IsCompleted, cancellationToken)
             };
 
             return result;

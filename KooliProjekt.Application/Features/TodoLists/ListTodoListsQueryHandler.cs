@@ -1,4 +1,5 @@
-﻿using System.Threading;
+﻿using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using MediatR;
@@ -6,7 +7,6 @@ using KooliProjekt.Application.Data;
 using KooliProjekt.Application.Dto;
 using KooliProjekt.Application.Infrastructure.Paging;
 using KooliProjekt.Application.Infrastructure.Results;
-using System.Linq;
 
 namespace KooliProjekt.Application.Features.TodoLists
 {
@@ -22,26 +22,46 @@ namespace KooliProjekt.Application.Features.TodoLists
         public async Task<OperationResult<PagedResult<TodoListDto>>> Handle(ListTodoListsQuery request, CancellationToken cancellationToken)
         {
             var result = new OperationResult<PagedResult<TodoListDto>>();
+            result.Value = PagedResult<TodoListDto>.Empty(request.PageSize);
 
-            // Явно приводим к IQueryable, чтобы метод расширения GetPagedAsync точно сработал
-            IQueryable<global::KooliProjekt.Application.Data.TodoLists> query = _dbContext.TodoLists;
-
-            var pagedList = await query.GetPagedAsync(request.PageNumber, request.PageSize);
-
-            var pagedResultDto = new PagedResult<TodoListDto>
+            // Conditions that guarantee 0 results: return an empty page without touching the database
+            if (request.UserId <= 0)
             {
-                CurrentPage = pagedList.CurrentPage,
-                PageSize = pagedList.PageSize,
-                PageCount = pagedList.PageCount,
-                RowCount = pagedList.RowCount,
-                Results = pagedList.Results.Select(x => new TodoListDto
-                {
-                    Id = x.Id,
-                    Title = x.Title
-                }).ToList()
-            };
+                return result;
+            }
 
-            result.Value = pagedResultDto;
+            if (TodoListFilterExtensions.CanNeverMatch(request.CreatedFrom, request.CreatedTo, request.IsCompleted, request.IsEmpty))
+            {
+                return result;
+            }
+
+            var query = _dbContext.TodoLists.AsQueryable();
+
+            if (request.UserId.HasValue)
+            {
+                query = query.Where(list => list.UserId == request.UserId.Value);
+            }
+
+            query = query.ApplyFilters(
+                _dbContext,
+                request.Title,
+                request.CreatedFrom,
+                request.CreatedTo,
+                request.IsCompleted,
+                request.IsEmpty);
+
+            result.Value = await query
+                .OrderByDescending(list => list.Id)
+                .AsNoTracking()
+                .Select(list => new TodoListDto
+                {
+                    Id = list.Id,
+                    Title = list.Title,
+                    UserId = list.UserId,
+                    Created = list.Created,
+                    IsCompleted = !_dbContext.TodoItems.Any(item => item.TodoListId == list.Id && !item.IsCompleted)
+                })
+                .GetPagedAsync(request.PageNumber, request.PageSize);
 
             return result;
         }
